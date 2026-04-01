@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    
+    <!-- 微信分享 -->
+    <meta property="og:title" content="AI 视频生成器 - 一键生成创意视频">
+    <meta property="og:description" content="使用 AI 技术快速生成高质量视频，支持文本生成、图片生成视频">
+    <meta property="og:image" content="https://your-domain.com/share-thumb.jpg">
+    <meta name="share:title" content="AI 视频生成器">
+    <meta name="share:desc" content="一键生成创意视频，让想象变成现实">
+    
+    <title>AI 视频生成器 - VectorEngine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192x192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --bg-dark: #0f0f23;
+            --bg-card: #1a1a2e;
+            --bg-input: #252542;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --text-muted: #6b6b7b;
+            --border: #2d2d4a;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --gradient-1: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+            --gradient-2: linear-gradient(135deg, #06b6d4 0%, #6366f1 100%);
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        @media (max-width: 375px) {
+            html { font-size: 14px; }
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            line-height: 1.6;
+            overflow-x: hidden;
+            padding-bottom: calc(80px + var(--safe-area-bottom));
+        }
+
+        /* 背景动画 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(217, 70, 239, 0.08) 0%, transparent 40%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(2%, 2%) rotate(1deg); }
+            66% { transform: translate(-1%, 1%) rotate(-1deg); }
+        }
+
+        /* 头部 */
+        header {
+            padding: 12px 16px;
+            padding-top: calc(12px + var(--safe-area-top));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            background: rgba(15, 15, 35, 0.95);
+            backdrop-filter: blur(20px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+            background: var(--bg-input);
+        }
+
+        /* 主容器 */
+        .container {
+            padding: 16px;
+            max-width: 100%;
+        }
+
+        /* 标题区域 */
+        .hero {
+            text-align: center;
+            padding: 24px 0;
+        }
+
+        .hero h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            flex: 0 0 auto;
+            padding: 10px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            background: var(--gradient-1);
+            border-color: transparent;
+            color: white;
+        }
+
+        .tab:active {
+            transform: scale(0.98);
+        }
+
+        /* 卡片 */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .card-title-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--gradient-1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        /* 表单 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.2s;
+            -webkit-appearance: none;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* API Key 输入 */
+        .api-key-wrapper {
+            display: flex;
+            gap: 8px;
+        }
+
+        .api-key-input {
+            flex: 1;
+        }
+
+        .paste-btn {
+            padding: 12px 16px;
+            background: var(--gradient-1);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .paste-btn:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        /* 上传区域 */
+        .upload-area {
+            width: 100%;
+            height: 160px;
+            background: var(--bg-input);
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .upload-area:active {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+            opacity: 0.6;
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .upload-hint {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-top: 4px;
+        }
+
+        /* 选择器 */
+        .picker-wrapper {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .picker-wrapper::-webkit-scrollbar {
+            display: none;
+        }
+
+        .picker-item {
+            flex: 0 0 auto;
+            padding: 10px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .picker-item.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* 主按钮 */
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: var(--gradient-1);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 10px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 15, 35, 0.98);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            padding: 8px 16px calc(8px + var(--safe-area-bottom));
+            display: flex;
+            justify-content: space-around;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 16px;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        .nav-item i {
+            font-size: 1.4rem;
+        }
+
+        /* 分享弹窗 */
+        .share-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .share-modal.active {
+            display: flex;
+        }
+
+        .share-content {
+            width: 100%;
+            background: var(--bg-card);
+            border-radius: 24px 24px 0 0;
+            padding: 24px 16px calc(24px + var(--safe-area-bottom));
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .share-title {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .share-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .share-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .share-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .share-icon.wechat { background: #07c160; }
+        .share-icon.moments { background: #07c160; }
+        .share-icon.link { background: var(--primary); }
+        .share-icon.poster { background: #ff6b6b; }
+
+        .share-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .share-cancel {
+            width: 100%;
+            padding: 16px;
+            background: var(--bg-input);
+            border: none;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        /* 海报生成 */
+        .poster-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1001;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .poster-modal.active {
+            display: flex;
+        }
+
+        #posterCanvas {
+            max-width: 100%;
+            max-height: 60vh;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .poster-tip {
+            margin-top: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .poster-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 15, 35, 0.95);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 16px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            z-index: 1002;
+            transition: transform 0.3s ease;
+            pointer-events: none;
+        }
+
+        .toast.active {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* 隐藏桌面端元素 */
+        @media (min-width: 768px) {
+            body {
+                max-width: 414px;
+                margin: 0 auto;
+                border-left: 1px solid var(--border);
+                border-right: 1px solid var(--border);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    <!-- 头部 -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🎬</div>
+            <span class="logo-text">AI视频生成</span>
+        </div>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="showShare()">📤</button>
+            <button class="icon-btn" onclick="showAbout()">ℹ️</button>
+        </div>
+    </header>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <!-- 标题 -->
+        <div class="hero">
+            <h1>AI 视频生成器</h1>
+            <p>输入文字，一键生成创意视频</p>
+        </div>
+
+        <!-- API Key -->
+        <div class="card">
+            <div class="card-title">
+                <div class="card-title-icon">🔑</div>
+                <span>API Key</span>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <div class="api-key-wrapper">
+                    <input type="password" class="form-input api-key-input" id="apiKey" placeholder="输入 API Key">
+                    <button class="paste-btn" onclick="pasteApiKey()">粘贴</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 标签页 -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('text')">文本生成</div>
+            <div class="tab" onclick="switchTab('image')">图片生成</div>
+            <div class="tab" onclick="switchTab('extend')">扩展视频</div>
+        </div>
+
+        <!-- 文本生成 -->
+        <div id="tab-text" class="tab-content">
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon">✨</div>
+                    <span>创建视频</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">提示词</label>
+                    <textarea class="form-textarea" id="prompt" placeholder="描述你想要生成的视频内容，例如：一只可爱的小猫在草地上追逐蝴蝶..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图片生成 -->
+        <div id="tab-image" class="tab-content" style="display: none;">
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon">🖼️</div>
+                    <span>图片生成</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">选择图片</label>
+                    <div class="upload-area" onclick="chooseImage()">
+                        <span class="upload-icon">📷</span>
+                        <span class="upload-text">点击选择图片</span>
+                        <span class="upload-hint">支持 JPG、PNG 格式</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">提示词（可选）</label>
+                    <textarea class="form-textarea" id="imagePrompt" placeholder="描述视频内容..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- 扩展视频 -->
+        <div id="tab-extend" class="tab-content" style="display: none;">
+            <div class="card">
+                <div class="card-title">
+                    <div class="card-title-icon">🔄</div>
+                    <span>扩展视频</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">原视频任务 ID</label>
+                    <div class="api-key-wrapper">
+                        <textarea class="form-textarea" id="extendTaskId" placeholder="输入要扩展的视频任务 ID" style="min-height: 80px;"></textarea>
+                        <button class="paste-btn" onclick="pasteTaskId()">粘贴</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">扩展提示词</label>
+                    <textarea class="form-textarea" id="extendPrompt" placeholder="描述视频后续内容..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- 选项 -->
+        <div class="card">
+            <div class="form-group">
+                <label class="form-label">模型</label>
+                <div class="picker-wrapper">
+                    <div class="picker-item active" onclick="selectModel(this, 'grok')">Grok</div>
+                    <div class="picker-item" onclick="selectModel(this, 'veo')">Veo</div>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">画面比例</label>
+                <div class="picker-wrapper">
+                    <div class="picker-item active" onclick="selectRatio(this, '16:9')">16:9</div>
+                    <div class="picker-item" onclick="selectRatio(this, '9:16')">9:16</div>
+                    <div class="picker-item" onclick="selectRatio(this, '1:1')">1:1</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 生成按钮 -->
+        <button class="btn-primary" onclick="generateVideo()">
+            <span>🚀</span>
+            <span>开始生成</span>
+        </button>
+    </div>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchNav(this, 'home')">
+            <span>🏠</span>
+            <span>首页</span>
+        </div>
+        <div class="nav-item" onclick="switchNav(this, 'history')">
+            <span>📜</span>
+            <span>历史</span>
+        </div>
+        <div class="nav-item" onclick="switchNav(this, 'share')">
+            <span>📤</span>
+            <span>分享</span>
+        </div>
+        <div class="nav-item" onclick="switchNav(this, 'me')">
+            <span>👤</span>
+            <span>我的</span>
+        </div>
+    </nav>
+
+    <!-- 分享弹窗 -->
+    <div class="share-modal" id="shareModal" onclick="hideShare(event)">
+        <div class="share-content" onclick="event.stopPropagation()">
+            <div class="share-title">分享到</div>
+            <div class="share-grid">
+                <div class="share-item" onclick="shareToWechat()">
+                    <div class="share-icon wechat">💬</div>
+                    <span class="share-label">微信好友</span>
+                </div>
+                <div class="share-item" onclick="shareToMoments()">
+                    <div class="share-icon moments">📱</div>
+                    <span class="share-label">朋友圈</span>
+                </div>
+                <div class="share-item" onclick="copyLink()">
+                    <div class="share-icon link">🔗</div>
+                    <span class="share-label">复制链接</span>
+                </div>
+                <div class="share-item" onclick="generatePoster()">
+                    <div class="share-icon poster">🖼️</div>
+                    <span class="share-label">生成海报</span>
+                </div>
+            </div>
+            <button class="share-cancel" onclick="hideShare()">取消</button>
+        </div>
+    </div>
+
+    <!-- 海报弹窗 -->
+    <div class="poster-modal" id="posterModal">
+        <button class="poster-close" onclick="hidePoster()">×</button>
+        <canvas id="posterCanvas"></canvas>
+        <p class="poster-tip">长按保存海报，分享给好友</p>
+    </div>
+
+    <!-- 加载 -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p class="loading-text">生成中...</p>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 切换标签页
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            document.getElementById('tab-' + tab).style.display = 'block';
+        }
+
+        // 选择模型
+        function selectModel(el, model) {
+            el.parentElement.querySelectorAll('.picker-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // 选择比例
+        function selectRatio(el, ratio) {
+            el.parentElement.querySelectorAll('.picker-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // 切换导航
+        function switchNav(el, page) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+            
+            if (page === 'share') {
+                showShare();
+            }
+        }
+
+        // 粘贴 API Key
+        async function pasteApiKey() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('apiKey').value = text.trim();
+                showToast('已粘贴');
+            } catch (err) {
+                showToast('无法读取剪贴板');
+            }
+        }
+
+        // 粘贴任务 ID
+        async function pasteTaskId() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('extendTaskId').value = text.trim();
+                showToast('已粘贴');
+            } catch (err) {
+                showToast('无法读取剪贴板');
+            }
+        }
+
+        // 选择图片
+        function chooseImage() {
+            showToast('图片选择功能开发中');
+        }
+
+        // 生成视频
+        function generateVideo() {
+            const apiKey = document.getElementById('apiKey').value;
+            if (!apiKey) {
+                showToast('请先输入 API Key');
+                return;
+            }
+            document.getElementById('loading').classList.add('active');
+            setTimeout(() => {
+                document.getElementById('loading').classList.remove('active');
+                showToast('生成成功！');
+            }, 2000);
+        }
+
+        // 显示分享
+        function showShare() {
+            document.getElementById('shareModal').classList.add('active');
+        }
+
+        // 隐藏分享
+        function hideShare(e) {
+            if (!e || e.target === document.getElementById('shareModal')) {
+                document.getElementById('shareModal').classList.remove('active');
+            }
+        }
+
+        // 分享到微信
+        function shareToWechat() {
+            showToast('请使用微信扫一扫分享');
+            hideShare();
+        }
+
+        // 分享到朋友圈
+        function shareToMoments() {
+            showToast('请使用微信扫一扫分享');
+            hideShare();
+        }
+
+        // 复制链接
+        async function copyLink() {
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                showToast('链接已复制');
+            } catch (err) {
+                showToast('复制失败');
+            }
+            hideShare();
+        }
+
+        // 生成海报
+        function generatePoster() {
+            hideShare();
+            const canvas = document.getElementById('posterCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 设置画布尺寸
+            canvas.width = 375;
+            canvas.height = 667;
+            
+            // 背景
+            const gradient = ctx.createLinearGradient(0, 0, 375, 667);
+            gradient.addColorStop(0, '#0f0f23');
+            gradient.addColorStop(1, '#1a1a2e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 375, 667);
+            
+            // 标题
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 28px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('AI 视频生成器', 187.5, 120);
+            
+            // 副标题
+            ctx.fillStyle = '#a0a0b0';
+            ctx.font = '16px Inter, sans-serif';
+            ctx.fillText('输入文字，一键生成创意视频', 187.5, 160);
+            
+            // 图标
+            ctx.font = '80px serif';
+            ctx.fillText('🎬', 187.5, 280);
+            
+            // 二维码区域
+            ctx.fillStyle = '#252542';
+            ctx.fillRect(87.5, 350, 200, 200);
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(87.5, 350, 200, 200);
+            
+            // 二维码提示
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '14px Inter, sans-serif';
+            ctx.fillText('扫码体验', 187.5, 580);
+            
+            // 底部文字
+            ctx.fillStyle = '#6b6b7b';
+            ctx.font = '12px Inter, sans-serif';
+            ctx.fillText('Powered by VectorEngine', 187.5, 630);
+            
+            document.getElementById('posterModal').classList.add('active');
+        }
+
+        // 隐藏海报
+        function hidePoster() {
+            document.getElementById('posterModal').classList.remove('active');
+        }
+
+        // 显示关于
+        function showAbout() {
+            showToast('AI 视频生成器 v1.0');
+        }
+
+        // Toast 提示
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('active');
+            setTimeout(() => toast.classList.remove('active'), 2000);
+        }
+
+        // 阻止底部导航的默认滚动
+        document.querySelector('.bottom-nav').addEventListener('touchmove', function(e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        // PWA 注册
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
